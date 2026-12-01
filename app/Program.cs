@@ -104,7 +104,15 @@ var pdp = await Pdp.ConnectAsync(app.Configuration, app.Logger);
 // Geen UseDeveloperExceptionPage meer (stacktraces in productie, opdracht 2)
 // en geen CORS meer: de SPA, de API en Keycloak delen dezelfde origin.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Geen verouderde SPA uit de browsercache: na de overstap van X-User naar
+// Keycloak bleef de oude app.js geladen (zonder login) en kreeg ze 401.
+// "no-cache" = de browser mag bewaren, maar moet altijd eerst bij de server
+// nagaan of het bestand nog actueel is (ETag). Zo krijgt iedereen meteen de
+// versie die de pipeline uitrolde (ook relevant voor T4: gewijzigde JS).
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache",
+});
 app.UseAuthentication();
 app.UseAuthorization();
 
